@@ -11,7 +11,7 @@ APP = os.path.join(ROOT, 'app')
 OUT = os.path.join(ROOT, 'MinhaTV.wgt')
 
 with open(os.path.join(APP, 'config.xml'), encoding='utf-8') as f:
-    version = re.search(r'version="([\d.]+)"', f.read()).group(1)
+    version = re.search(r'<widget[^>]*version="([\d.]+)"', f.read()).group(1)
 
 with zipfile.ZipFile(OUT, 'w', zipfile.ZIP_DEFLATED) as z:
     for base, _, files in os.walk(APP):
