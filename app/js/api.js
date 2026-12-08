@@ -23,11 +23,15 @@ var Api = (function () {
       });
       return {server: m[1], user: q.username || user, pass: q.password || pass};
     }
+    // "http://" is already in the field: "http://http://host" (typed again) becomes "http://host"; spaces go.
+    server = server.replace(/\s+/g, '').replace(/^(https?:\/\/)+(https?:\/\/)/i, '$2');
     if (!/^https?:\/\//i.test(server)) server = 'http://' + server;
     return {server: server.replace(/\/+$/, ''), user: String(user || '').trim(), pass: String(pass || '').trim()};
   }
 
   function account() { return Store.account; }
+
+  function host(url) { var m = String(url).match(/^(https?:\/\/[^\/?#]+)/i); return m ? m[1] : url; }
 
   function base() {
     var a = account();
@@ -41,7 +45,8 @@ var Api = (function () {
     x.onreadystatechange = function () {
       if (x.readyState !== 4 || over) return;
       over = true;
-      if (x.status < 200 || x.status >= 300) { done(new Error('HTTP ' + x.status)); return; }
+      if (x.status === 0) { done(new Error('sem resposta de ' + host(url) + ' (endereço errado, servidor fora do ar ou bloqueio da TV)')); return; }
+      if (x.status < 200 || x.status >= 300) { done(new Error('HTTP ' + x.status + ' de ' + host(url))); return; }
       var body;
       try { body = JSON.parse(x.responseText); } catch (e) { done(new Error('resposta inválida')); return; }
       done(null, body);
