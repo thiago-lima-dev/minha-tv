@@ -38,22 +38,87 @@ var Api = (function () {
     return a.server + '/player_api.php?username=' + encodeURIComponent(a.user) + '&password=' + encodeURIComponent(a.pass);
   }
 
+  /**
+   * GET url as JSON. Straight from the page first; where the TV refuses the answer (status 0: the server sends no CORS
+   * header, which many list servers don't), through the app's own background service (service/proxy.js), which
+   * fetches it outside the page. Once the service was needed it is used straight away.
+   */
+  var PROXY = 'http://127.0.0.1:8095';
+  var viaService = Store.setting('viaService') === true;
+
   function request(url, done, timeout) {
+    if (viaService) { proxied(url, done, timeout); return; }
+    raw(url, function (err, body, status) {
+      if (status === 0) {
+        proxied(url, function (err2, body2) {
+          if (!err2) { viaService = true; Store.setSetting('viaService', true); }
+          done(err2 ? new Error('sem resposta de ' + host(url) + ' (' + err2.message + ')') : null, body2);
+        }, timeout);
+        return;
+      }
+      done(err, body);
+    }, timeout);
+  }
+
+  function raw(url, done, timeout) {
     var x = new XMLHttpRequest(), over = false;
     x.open('GET', url, true);
     x.timeout = timeout || 30000;
     x.onreadystatechange = function () {
       if (x.readyState !== 4 || over) return;
       over = true;
-      if (x.status === 0) { done(new Error('sem resposta de ' + host(url) + ' (endereço errado, servidor fora do ar ou bloqueio da TV)')); return; }
-      if (x.status < 200 || x.status >= 300) { done(new Error('HTTP ' + x.status + ' de ' + host(url))); return; }
+      if (x.status === 0) { done(new Error('sem resposta'), null, 0); return; }
+      if (x.status < 200 || x.status >= 300) { done(new Error('HTTP ' + x.status + ' de ' + host(url)), null, x.status); return; }
       var body;
-      try { body = JSON.parse(x.responseText); } catch (e) { done(new Error('resposta inválida')); return; }
-      done(null, body);
+      try { body = JSON.parse(x.responseText); } catch (e) { done(new Error('resposta inválida de ' + host(url)), null, x.status); return; }
+      done(null, body, x.status);
     };
-    x.ontimeout = function () { if (!over) { over = true; done(new Error('o servidor demorou demais')); } };
-    x.onerror = function () { if (!over) { over = true; done(new Error('sem conexão com o servidor')); } };
+    x.ontimeout = function () { if (!over) { over = true; done(new Error('o servidor demorou demais'), null, -1); } };
+    x.onerror = function () { if (!over) { over = true; done(new Error('sem resposta'), null, 0); } };
     x.send();
+  }
+
+  function proxied(url, done, timeout) {
+    startService(function (ok) {
+      if (!ok) { done(new Error('o serviço do app não iniciou')); return; }
+      raw(PROXY + '/get?u=' + encodeURIComponent(url), function (err, body, status) {
+        if (status === 502) err = new Error('servidor ' + host(url) + ' não respondeu');
+        done(err, body);
+      }, timeout);
+    });
+  }
+
+  /** Makes sure the background service answers on 127.0.0.1:8095, launching it if needed (TV only). */
+  var serviceUp = false, starting = null;
+  function startService(done) {
+    if (serviceUp) { done(true); return; }
+    if (starting) { starting.push(done); return; }
+    starting = [done];
+    function finish(ok) { serviceUp = ok; var w = starting; starting = null; w.forEach(function (cb) { cb(ok); }); }
+    var tries = 0;
+    function ping() {
+      var x = new XMLHttpRequest();
+      x.open('GET', PROXY + '/ping', true);
+      x.timeout = 1500;
+      x.onreadystatechange = function () {
+        if (x.readyState !== 4) return;
+        if (x.status === 200) { finish(true); return; }
+        if (++tries > 25) { finish(false); return; }
+        if (tries === 1) launch();
+        setTimeout(ping, 400);
+      };
+      x.send();
+    }
+    function launch() {
+      if (!TIZEN) return;
+      try {
+        var pkg = window.tizen.application.getCurrentApplication().appInfo.packageId;
+        window.tizen.application.launchAppControl(
+          new window.tizen.ApplicationControl('http://tizen.org/appcontrol/operation/service'),
+          pkg + '.Proxy', function () {}, function (e) { console.error('service', e && e.message); });
+      } catch (e) { console.error('service', e && e.message); }
+    }
+    ping();
   }
 
   /** call('get_live_categories', {}, cb): memoised per action and parameters. */

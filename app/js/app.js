@@ -8,7 +8,7 @@
   }
   window.addEventListener('resize', fit);
   // In a browser the page's own canvas is under the video's hole: black, like the TV's empty video plane.
-  if (!Player.native) document.documentElement.style.background = '#000';
+  if (!Player.native) { document.documentElement.style.background = '#000'; $('avplayer').style.display = 'none'; }
   fit();
 
   var home = HomeScreen();

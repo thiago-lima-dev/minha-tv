@@ -953,7 +953,7 @@ function SettingsScreen() {
     Object.keys(st).forEach(function (k) { Store.setSetting(k, st[k]); });
     toast('Histórico e favoritos apagados');
   }, 'wide danger', 'trash');
-  el('div', 'version', s.root, 'Minha TV 1.0 · player de listas Xtream');
+  el('div', 'version', s.root, 'Minha TV 1.0.1 · player de listas Xtream');
   s.onShow = function () { Player.stop(); setBackdrop(null); };
   return s;
 }
