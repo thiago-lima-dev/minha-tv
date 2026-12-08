@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>Minha TV</title>
+  <link rel="stylesheet" href="css/app.css">
+  <!-- Samsung's AVPlay (the TV's own player); absent in a browser, where a <video> stands in. -->
+  <script src="$WEBAPIS/webapis/webapis.js"></script>
+</head>
+<body>
+  <!-- The TV's video plane lies under the whole page: AVPlay draws there, and this <object> wires it up. -->
+  <object id="avplayer" type="application/avplayer"></object>
+  <div id="stage">
+    <video id="html5player" playsinline></video>
+    <!-- Paints the background everywhere but the video's rectangle (a hole the video shows through). -->
+    <div id="backdrop"></div>
+    <div id="screens"></div>
+    <div id="osd" class="hidden"></div>
+    <div id="toast" class="hidden"></div>
+  </div>
+  <script src="js/util.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/screens.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
