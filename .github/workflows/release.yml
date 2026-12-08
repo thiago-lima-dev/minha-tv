@@ -1,0 +1,19 @@
+# A tag v* builds MinhaTV.wgt and publishes it as that tag's release, which TizenBrew Installer installs from.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 build.py
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" MinhaTV.wgt --repo "$GITHUB_REPOSITORY" \
+            --title "Minha TV ${GITHUB_REF_NAME#v}" \
+            --notes "Instale pelo TizenBrew Installer: Install from GitHub → $GITHUB_REPOSITORY"
